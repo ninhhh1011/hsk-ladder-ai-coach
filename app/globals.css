@@ -1,0 +1,157 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-cream: #FAF6F0;
+  --coral-main: #E86B4D;
+  --coral-bright: #F15A24;
+  --peach-soft: #FFF2EB;
+  --navy-text: #1E293B;
+  --emerald-accent: #10B981;
+}
+
+body {
+  background-color: var(--bg-cream);
+  color: var(--navy-text);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom Mascot 3D & Articulated Animations */
+@keyframes tigerFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.012);
+  }
+}
+
+@keyframes tigerWave {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-4px) rotate(1.6deg);
+  }
+  75% {
+    transform: translateY(-2px) rotate(-1.4deg);
+  }
+}
+
+@keyframes tigerSpeakPulse {
+  0%, 100% {
+    transform: translateY(0px) scale(1, 1);
+  }
+  25% {
+    transform: translateY(-4px) scale(1.022, 0.988);
+  }
+  50% {
+    transform: translateY(-7px) scale(0.992, 1.028);
+  }
+  75% {
+    transform: translateY(-3px) scale(1.018, 0.995);
+  }
+}
+
+@keyframes tigerListenTilt {
+  0%, 100% {
+    transform: rotate(-4.5deg) translateY(-2px) scale(1.02);
+  }
+  50% {
+    transform: rotate(-6.5deg) translateY(-5px) scale(1.03);
+  }
+}
+
+@keyframes mouthChatter {
+  0%, 100% {
+    transform: scaleY(0.35) scaleX(0.95);
+    opacity: 0.75;
+  }
+  35% {
+    transform: scaleY(1.15) scaleX(1.08);
+    opacity: 1;
+  }
+  70% {
+    transform: scaleY(0.6) scaleX(1);
+    opacity: 0.9;
+  }
+}
+
+@keyframes earPerkLeft {
+  0%, 100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  40% {
+    transform: rotate(-10deg) translateY(-4px);
+  }
+  75% {
+    transform: rotate(-4deg) translateY(-2px);
+  }
+}
+
+@keyframes earPerkRight {
+  0%, 100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  40% {
+    transform: rotate(10deg) translateY(-4px);
+  }
+  75% {
+    transform: rotate(4deg) translateY(-2px);
+  }
+}
+
+@keyframes waveBar {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes bellJingle {
+  0%, 100% {
+    transform: rotate(0deg) scale(1);
+  }
+  25% {
+    transform: rotate(12deg) scale(1.08);
+  }
+  75% {
+    transform: rotate(-12deg) scale(1.08);
+  }
+}
+
+.animate-tiger-idle {
+  animation: tigerWave 3.6s ease-in-out infinite;
+}
+
+.animate-tiger-speaking {
+  animation: tigerSpeakPulse 0.65s ease-in-out infinite;
+}
+
+.animate-tiger-listening {
+  animation: tigerListenTilt 2.1s ease-in-out infinite;
+}
+
+.animate-tiger-float {
+  animation: tigerFloat 3.2s ease-in-out infinite;
+}
+
+.animate-mouth-chatter {
+  animation: mouthChatter 0.26s ease-in-out infinite;
+}
+
+.animate-ear-left {
+  animation: earPerkLeft 0.55s ease-in-out infinite;
+}
+
+.animate-ear-right {
+  animation: earPerkRight 0.55s ease-in-out infinite;
+}
+
+.animate-bell-jingle {
+  animation: bellJingle 0.6s ease-in-out infinite;
+}
