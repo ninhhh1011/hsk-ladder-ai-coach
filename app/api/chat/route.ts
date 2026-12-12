@@ -1,13 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ChatApiResponse, TOTAL_SCRIPT_TURNS, WeakWordItem } from "@/lib/lessonData";
 import {
-  ChatApiResponse,
-  detectTargetWords,
-  inferFallbackWeakWords,
-  LESSON_DIALOGUE_SCRIPT,
-  TARGET_WORD_KEYS,
-  TOTAL_SCRIPT_TURNS,
-  WeakWordItem,
-} from "@/lib/lessonData";
+  detectLessonTargetWords,
+  getTigerConfigForLesson,
+  inferLessonWeakWords,
+} from "@/lib/tigerScripts";
 
 interface ConversationMessage {
   role: "ai" | "user";
@@ -21,26 +18,29 @@ interface SttAudioAssessment {
   weak_words?: WeakWordItem[];
 }
 
-function getNextScriptStep(turnNumber: number, userMessage: string) {
+function getNextScriptStep(lessonNo: number, turnNumber: number, userMessage: string) {
+  const { script } = getTigerConfigForLesson(lessonNo);
   if (userMessage.includes("再见") && turnNumber >= 4) {
-    return LESSON_DIALOGUE_SCRIPT[5];
+    return script[script.length - 1];
   }
-  const clampedIdx = Math.max(1, Math.min(LESSON_DIALOGUE_SCRIPT.length - 1, turnNumber));
-  return LESSON_DIALOGUE_SCRIPT[clampedIdx];
+  const clampedIdx = Math.max(1, Math.min(script.length - 1, turnNumber));
+  return script[clampedIdx];
 }
 
 function buildScriptedResponse(
+  lessonNo: number,
   userMessage: string,
   turnNumber: number,
   existingMetWords: string[],
   audioAssessment?: SttAudioAssessment
 ): ChatApiResponse {
+  const { script } = getTigerConfigForLesson(lessonNo);
   const cleanMsg = userMessage.trim() || "你好！";
   const currentExpectedStep =
-    LESSON_DIALOGUE_SCRIPT[Math.max(0, Math.min(LESSON_DIALOGUE_SCRIPT.length - 2, turnNumber - 1))];
-  const nextStep = getNextScriptStep(turnNumber, cleanMsg);
+    script[Math.max(0, Math.min(script.length - 2, turnNumber - 1))];
+  const nextStep = getNextScriptStep(lessonNo, turnNumber, cleanMsg);
 
-  const newlyMet = detectTargetWords(cleanMsg);
+  const newlyMet = detectLessonTargetWords(lessonNo, cleanMsg);
   const allMet = Array.from(new Set([...existingMetWords, ...newlyMet]));
 
   const hasChinese = /[\u4e00-\u9fff]/.test(cleanMsg);
@@ -54,7 +54,7 @@ function buildScriptedResponse(
   const weakWords =
     audioAssessment?.weak_words && audioAssessment.weak_words.length > 0
       ? audioAssessment.weak_words
-      : inferFallbackWeakWords(cleanMsg, baseScore);
+      : inferLessonWeakWords(cleanMsg, baseScore);
 
   const comment = hasChinese
     ? weakWords.length > 0
@@ -82,25 +82,30 @@ function buildScriptedResponse(
 }
 
 export async function POST(req: NextRequest) {
+  let lessonNo = 2;
   try {
     const body = await req.json();
+    lessonNo = typeof body.lessonNo === "number" ? body.lessonNo : 2;
     const userMessage: string = typeof body.message === "string" ? body.message : "";
     const history: ConversationMessage[] = Array.isArray(body.history) ? body.history : [];
     const turnNumber: number = typeof body.turnNumber === "number" ? body.turnNumber : 1;
     const existingMetWords: string[] = Array.isArray(body.metWords) ? body.metWords : [];
     const audioAssessment: SttAudioAssessment | undefined = body.audioAssessment;
 
+    const cfg = getTigerConfigForLesson(lessonNo);
+    const { script, targetVocabulary } = cfg;
+    const targetKeys = targetVocabulary.map((v) => v.hanzi);
+
     const currentExpectedStep =
-      LESSON_DIALOGUE_SCRIPT[
-        Math.max(0, Math.min(LESSON_DIALOGUE_SCRIPT.length - 2, turnNumber - 1))
-      ];
-    const nextStep = getNextScriptStep(turnNumber, userMessage);
+      script[Math.max(0, Math.min(script.length - 2, turnNumber - 1))];
+    const nextStep = getNextScriptStep(lessonNo, turnNumber, userMessage);
 
     const googleKey =
       process.env.GOOGLE_API_KEY?.trim() || process.env.GEMINI_API_KEY?.trim();
 
     if (!googleKey) {
       const scripted = buildScriptedResponse(
+        lessonNo,
         userMessage,
         turnNumber,
         existingMetWords,
@@ -109,13 +114,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ...scripted, mode: "script-fallback" });
     }
 
-    const systemPrompt = `Bạn là AI Coach "Tiểu Hổ" luyện đối thoại tiếng Trung HSK 1 1:1 theo kịch bản:
-- Mở đầu AI: "你好！" -> Học viên: "你好！"
-- Lượt 1 AI: "你叫什么名字？" -> Học viên: "我叫王明。你呢？"
-- Lượt 2 AI: "我叫小智。你是老师吗？" -> Học viên: "不是，我是学生。你是学生吗？"
-- Lượt 3 AI: "我不是学生，我是AI。你是中国人吗？" -> Học viên: "不是，我是越南人。"
-- Lượt 4 AI: "认识你很高兴！" -> Học viên: "我也很高兴。再见！"
-- Lượt 5 AI: "再见！"
+    const scriptSummary = script
+      .map((s, idx) =>
+        idx === 0
+          ? `- Mở đầu AI: "${s.aiHanzi}" -> Học viên: "${s.expectedUserHanzi}"`
+          : `- Lượt ${idx} AI: "${s.aiHanzi}" -> Học viên: "${s.expectedUserHanzi}"`
+      )
+      .join("\n");
+
+    const systemPrompt = `Bạn là AI Coach "Tiểu Hổ" luyện đối thoại tiếng Trung HSK 1 (Bài ${lessonNo}) 1:1 theo kịch bản:
+${scriptSummary}
 
 Ở lượt ${turnNumber}/${TOTAL_SCRIPT_TURNS}, học viên vừa nói: "${userMessage}" (trả lời cho "${currentExpectedStep.aiHanzi}", mẫu chuẩn: "${currentExpectedStep.expectedUserHanzi}").
 Thông tin chấm âm thanh từ STT (nếu có): ${JSON.stringify(audioAssessment || {})}.
@@ -137,7 +145,7 @@ TRẢ VỀ JSON:
       { "word": "chữ Hán", "pinyin": "pinyin", "issue": "lỗi phát âm/thanh điệu cụ thể" }
     ]
   },
-  "target_words_met": ["các từ thuộc [你好, 叫, 老师, 学生, 越南人, 再见] học viên đã dùng"]
+  "target_words_met": ["các từ thuộc [${targetKeys.join(", ")}] học viên đã dùng"]
 }`;
 
     const geminiContents = [
@@ -174,6 +182,7 @@ TRẢ VỀ JSON:
 
     if (!response.ok) {
       const scripted = buildScriptedResponse(
+        lessonNo,
         userMessage,
         turnNumber,
         existingMetWords,
@@ -189,13 +198,13 @@ TRẢ VỀ JSON:
       )?.text || "";
 
     const parsed = JSON.parse(rawContent) as ChatApiResponse;
-    const detectedFromInput = detectTargetWords(userMessage);
+    const detectedFromInput = detectLessonTargetWords(lessonNo, userMessage);
     const sanitizedTargetWords = Array.from(
       new Set([
         ...existingMetWords,
         ...detectedFromInput,
         ...(Array.isArray(parsed.target_words_met)
-          ? parsed.target_words_met.filter((w) => TARGET_WORD_KEYS.includes(w))
+          ? parsed.target_words_met.filter((w) => targetKeys.includes(w))
           : []),
       ])
     );
@@ -217,7 +226,7 @@ TRẢ VỀ JSON:
         : Array.isArray(parsed.feedback?.weak_words) &&
           parsed.feedback.weak_words.length > 0
         ? parsed.feedback.weak_words.filter((w) => w.word && w.issue).slice(0, 2)
-        : inferFallbackWeakWords(userMessage, finalScore);
+        : inferLessonWeakWords(userMessage, finalScore);
 
     return NextResponse.json({
       ai_response_hanzi: nextStep.aiHanzi,
@@ -240,7 +249,7 @@ TRẢ VỀ JSON:
       mode: "gemini-3.5-flash",
     });
   } catch {
-    const fallback = buildScriptedResponse("你好！", 1, []);
+    const fallback = buildScriptedResponse(lessonNo, "你好！", 1, []);
     return NextResponse.json({ ...fallback, mode: "script-recovery" });
   }
 }

@@ -16,9 +16,9 @@ const notoSansSC = Noto_Sans_SC({
 });
 
 export const metadata: Metadata = {
-  title: "HSK LADDER — Luyện nói 1:1 cùng Tiểu Hổ | Bài 2: Làm quen & Hỏi nghề nghiệp",
+  title: "HSK LADDER — Không gian học tập HSK 1",
   description:
-    "Nền tảng luyện nói tiếng Trung đối thoại 1:1 cùng AI Coach Tiểu Hổ chuẩn HSK 1 - Bài 2: Làm quen & Hỏi nghề nghiệp.",
+    "Nền tảng luyện tập tiếng Trung HSK 1 trọn bộ 15 bài học kèm Sách học, Sách bài tập và AI Coach Tiểu Hổ.",
 };
 
 export default function RootLayout({
@@ -28,8 +28,17 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi" className={`${inter.variable} ${notoSansSC.variable}`}>
-      <body className="min-h-screen bg-[#FAF6F0] text-[#1E293B] font-sans selection:bg-[#E86B4D]/20 selection:text-[#1E293B]">
-        {children}
+      <head>
+        <link rel="icon" href="/logo-hsk-ladder.jpg" />
+        <link rel="stylesheet" href="/hsk-portal.css" />
+      </head>
+      <body>
+        <div
+          className="brand-themed"
+          style={{ display: "contents", ["--brand" as string]: "#C41A1F" }}
+        >
+          {children}
+        </div>
       </body>
     </html>
   );

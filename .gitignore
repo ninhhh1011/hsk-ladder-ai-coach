@@ -2,6 +2,9 @@ node_modules/
 .next/
 out/
 .vercel/
+.playwright-mcp/
+*.pdf
+*.zip
 .env
 .env.local
 .env.*.local
