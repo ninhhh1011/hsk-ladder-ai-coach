@@ -269,6 +269,29 @@ export default function HskSpeakingCoachPage() {
     [isMuted, playbackSpeed, stopAllAudio]
   );
 
+  // Auto-greet with the first scripted line; browsers block autoplay until a user gesture
+  const greetedRef = useRef(false);
+  useEffect(() => {
+    const greet = () => {
+      if (greetedRef.current) return;
+      greetedRef.current = true;
+      window.removeEventListener("pointerdown", greet);
+      window.removeEventListener("keydown", greet);
+      void playChineseTts(INITIAL_AI_MESSAGE.hanzi, 1.0, true);
+    };
+    if (navigator.userActivation?.hasBeenActive) {
+      greet();
+    } else {
+      window.addEventListener("pointerdown", greet);
+      window.addEventListener("keydown", greet);
+    }
+    return () => {
+      window.removeEventListener("pointerdown", greet);
+      window.removeEventListener("keydown", greet);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleResetFullLesson = useCallback(() => {
     stopAllAudio();
     setCompletedTurns(0);
