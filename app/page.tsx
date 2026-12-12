@@ -271,24 +271,20 @@ export default function HskSpeakingCoachPage() {
 
   // Auto-greet with the first scripted line; browsers block autoplay until a user gesture
   const greetedRef = useRef(false);
+  const [showStartGate, setShowStartGate] = useState(false);
+  const startLesson = useCallback(() => {
+    if (greetedRef.current) return;
+    greetedRef.current = true;
+    setShowStartGate(false);
+    void playChineseTts(INITIAL_AI_MESSAGE.hanzi, 1.0, true);
+  }, [playChineseTts]);
   useEffect(() => {
-    const greet = () => {
-      if (greetedRef.current) return;
-      greetedRef.current = true;
-      window.removeEventListener("pointerdown", greet);
-      window.removeEventListener("keydown", greet);
-      void playChineseTts(INITIAL_AI_MESSAGE.hanzi, 1.0, true);
-    };
+    // Autoplay is only allowed after a user gesture; otherwise show a start screen
     if (navigator.userActivation?.hasBeenActive) {
-      greet();
+      startLesson();
     } else {
-      window.addEventListener("pointerdown", greet);
-      window.addEventListener("keydown", greet);
+      setShowStartGate(true);
     }
-    return () => {
-      window.removeEventListener("pointerdown", greet);
-      window.removeEventListener("keydown", greet);
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -710,6 +706,28 @@ export default function HskSpeakingCoachPage() {
       </header>
 
       {/* Toast Notification */}
+      {showStartGate && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#FAF6F0]/95 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-3xl border border-[#EFE1D4] bg-white p-8 text-center shadow-2xl">
+            <img
+              src="/tiger-3d.jpg"
+              alt="Tiểu Hổ"
+              className="mx-auto h-44 w-44 object-contain mix-blend-multiply"
+            />
+            <h2 className="mt-2 text-lg font-extrabold text-[#1E293B]">Luyện nói cùng Tiểu Hổ</h2>
+            <p className="mt-1 text-xs text-slate-500">HSK 1 • Bài 2: Làm quen &amp; Hỏi nghề nghiệp</p>
+            <button
+              type="button"
+              onClick={startLesson}
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E86B4D] to-[#F15A24] px-4 py-3.5 text-sm font-bold text-white shadow-coral transition hover:brightness-105 active:scale-[0.99]"
+            >
+              <Play className="h-4 w-4 fill-white" />
+              Bắt đầu
+            </button>
+          </div>
+        </div>
+      )}
+
       {toastNotice && (
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#1E293B] px-4 py-2.5 text-xs font-medium text-white shadow-lg">
           <Sparkles className="h-4 w-4 text-[#E86B4D]" />
