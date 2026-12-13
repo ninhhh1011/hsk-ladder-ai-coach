@@ -19,14 +19,6 @@ export const LESSONS = raw as unknown as Lesson[];
 export const getLessonById = (id: string) => LESSONS.find((l) => l.id === id);
 export const getLessonByNo = (no: number) => LESSONS.find((l) => l.no === no);
 
-/** Trang bắt đầu (số file p###.webp) của mỗi bài trong Sách học & Sách bài tập. */
-export const TEXTBOOK_START = [15, 19, 24, 32, 41, 49, 59, 68, 75, 84, 92, 100, 109, 117, 126];
-export const WORKBOOK_START = [9, 13, 17, 21, 30, 39, 47, 56, 65, 74, 83, 92, 101, 110, 119];
-export const BOOK_PAGES = { textbook: 142, workbook: 143 } as const;
-export type BookKind = keyof typeof BOOK_PAGES;
-export const bookPageSrc = (kind: BookKind, page: number) => `/books/${kind}/p${String(page).padStart(3, "0")}.webp`;
-export const bookStart = (kind: BookKind, lessonNo: number) => (kind === "textbook" ? TEXTBOOK_START : WORKBOOK_START)[lessonNo - 1];
-
 /** Mục "Luyện nói với Tiểu Hổ" luôn là phần cuối. Video chỉ có khi bài có video. */
 export type ModuleId = "video" | "reading" | "vocabulary" | "grammar" | "exercise" | "listening" | "dialogue" | "tiger";
 export function lessonModules(l: Lesson): { id: ModuleId; title: string; description: string; count: string }[] {

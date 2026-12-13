@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   AudioLines,
   BookOpen,
-  BookText,
   Cat,
   Check,
   ChevronRight,
@@ -19,13 +18,11 @@ import {
   MessageSquare,
 } from "lucide-react";
 import {
-  BookKind,
   Lesson,
   lessonModules,
   ModuleId,
 } from "@/lib/portal";
 import { studentActions, useStudent } from "@/lib/studentStore";
-import { BookViewerModal } from "@/components/portal/BookViewerModal";
 import { VideoView } from "@/components/portal/views/VideoView";
 import { ReadingView } from "@/components/portal/views/ReadingView";
 import { VocabularyView } from "@/components/portal/views/VocabularyView";
@@ -61,7 +58,6 @@ export function LessonExperience({ lesson, initialView }: LessonExperienceProps)
       ? (initialView as ModuleId)
       : "overview"
   );
-  const [bookModal, setBookModal] = useState<BookKind | null>(null);
 
   useEffect(() => {
     studentActions.visit(lesson.no);
@@ -96,23 +92,6 @@ export function LessonExperience({ lesson, initialView }: LessonExperienceProps)
             <div className="bar">
               <span style={{ width: `${pct}%` }} />
             </div>
-          </div>
-
-          <div className="book-quick-bar">
-            <button
-              type="button"
-              className="book-quick-btn"
-              onClick={() => setBookModal("textbook")}
-            >
-              <BookOpen size={16} /> Xem Sách học (Bài {lesson.no})
-            </button>
-            <button
-              type="button"
-              className="book-quick-btn"
-              onClick={() => setBookModal("workbook")}
-            >
-              <BookText size={16} /> Xem Sách bài tập (Bài {lesson.no})
-            </button>
           </div>
         </div>
 
@@ -179,14 +158,6 @@ export function LessonExperience({ lesson, initialView }: LessonExperienceProps)
             );
           })}
         </div>
-
-        {bookModal && (
-          <BookViewerModal
-            lessonNo={lesson.no}
-            initialKind={bookModal}
-            onClose={() => setBookModal(null)}
-          />
-        )}
       </>
     );
   }
