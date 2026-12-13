@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          signal: AbortSignal.timeout(7000),
+          signal: AbortSignal.timeout(12000),
           body: JSON.stringify({
             contents: [
               {
@@ -111,14 +111,16 @@ Trả về JSON:
           )?.text || "";
         if (rawJson) {
           const parsed = JSON.parse(rawJson) as GeminiSttAssessment;
-          const text = (parsed.text || "").replace(/[\s。！？，、,.!?]/g, "").trim()
-            ? parsed.text!.trim()
-            : "";
+          const rawText = (parsed.text || "").trim();
+          const hasChinese = /[\u4e00-\u9fff]/.test(rawText);
+          const text = hasChinese ? rawText : "";
           if (!text) {
             return NextResponse.json({
               silent: true,
               text: "",
-              error: "Tiểu Hổ chưa nghe thấy giọng nói của bạn.",
+              error: rawText
+                ? "Hệ thống chỉ nhận diện tiếng Trung. Hãy nói bằng tiếng Trung nhé!"
+                : "Tiểu Hổ chưa nghe thấy giọng nói của bạn.",
             });
           }
           if (text) {
@@ -149,11 +151,11 @@ Trả về JSON:
       }
     }
 
-    if (!browserTranscript) {
+    if (!browserTranscript || !/[\u4e00-\u9fff]/.test(browserTranscript)) {
       return NextResponse.json({
         silent: true,
         text: "",
-        error: "Không nhận diện được giọng nói. Vui lòng nói to rõ hơn hoặc dùng nút Gõ chữ.",
+        error: "Không nhận diện được giọng nói tiếng Trung. Vui lòng nói to rõ hơn hoặc dùng nút Gõ chữ.",
       });
     }
 

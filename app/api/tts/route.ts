@@ -30,10 +30,14 @@ async function synthesizeEdgeTts(text: string): Promise<Uint8Array | null> {
 }
 
 export async function POST(req: NextRequest) {
+  let requestedText = "";
+  let requestedSpeed: 0.75 | 1.0 = 1.0;
   try {
     const body = await req.json();
-    const text: string = typeof body.text === "string" ? body.text.trim() : "";
-    const speed: number = body.speed === 0.75 ? 0.75 : 1.0;
+    requestedText = typeof body.text === "string" ? body.text.trim() : "";
+    requestedSpeed = body.speed === 0.75 ? 0.75 : 1.0;
+    const text = requestedText;
+    const speed = requestedSpeed;
 
     if (!text) {
       return NextResponse.json({ error: "Missing text" }, { status: 400 });
@@ -80,9 +84,9 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({
       fallback: true,
-      text: "你好！",
-      speed: 1.0,
-      estimatedDurationSec: 2,
+      text: requestedText,
+      speed: requestedSpeed,
+      estimatedDurationSec: Math.max(2, Math.round((requestedText.length * 0.24) / requestedSpeed)),
     });
   }
 }

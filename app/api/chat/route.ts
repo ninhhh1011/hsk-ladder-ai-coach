@@ -3,7 +3,6 @@ import { ChatApiResponse, TOTAL_SCRIPT_TURNS, WeakWordItem } from "@/lib/lessonD
 import {
   detectLessonTargetWords,
   getTigerConfigForLesson,
-  inferLessonWeakWords,
 } from "@/lib/tigerScripts";
 
 interface ConversationMessage {
@@ -33,34 +32,54 @@ function buildScriptedResponse(
   turnNumber: number,
   existingMetWords: string[],
   audioAssessment?: SttAudioAssessment
-): ChatApiResponse {
+): ChatApiResponse & { rejected?: boolean } {
   const { script } = getTigerConfigForLesson(lessonNo);
-  const cleanMsg = userMessage.trim() || "你好！";
+  const cleanMsg = userMessage.trim();
   const currentExpectedStep =
     script[Math.max(0, Math.min(script.length - 2, turnNumber - 1))];
   const nextStep = getNextScriptStep(lessonNo, turnNumber, cleanMsg);
 
+  const hasChinese = /[\u4e00-\u9fff]/.test(cleanMsg);
+  if (!hasChinese) {
+    return {
+      ai_response_hanzi: currentExpectedStep.aiHanzi,
+      ai_response_pinyin: currentExpectedStep.aiPinyin,
+      ai_response_vi: currentExpectedStep.aiVi,
+      smart_hints: currentExpectedStep.smartHints,
+      feedback: {
+        score: 0,
+        tone_score: 0,
+        fluency_score: 0,
+        comment: `Vui lòng nói hoặc nhập câu tiếng Trung (ví dụ: "${currentExpectedStep.expectedUserHanzi}").`,
+        grammar_correct: false,
+        coach_tip: currentExpectedStep.coachTip,
+        weak_words: [],
+      },
+      target_words_met: existingMetWords,
+      is_finished: false,
+      rejected: true,
+    };
+  }
+
   const newlyMet = detectLessonTargetWords(lessonNo, cleanMsg);
   const allMet = Array.from(new Set([...existingMetWords, ...newlyMet]));
 
-  const hasChinese = /[\u4e00-\u9fff]/.test(cleanMsg);
   const charCount = (cleanMsg.match(/[\u4e00-\u9fff]/g) || []).length;
   const baseScore =
     audioAssessment?.pronunciation_score ??
-    (hasChinese ? Math.min(95, 89 + Math.min(6, charCount)) : 80);
+    Math.min(95, 89 + Math.min(6, charCount));
   const toneScore = audioAssessment?.tone_score ?? Math.max(84, baseScore - 2);
   const fluencyScore = audioAssessment?.fluency_score ?? Math.max(85, baseScore - 3);
 
   const weakWords =
     audioAssessment?.weak_words && audioAssessment.weak_words.length > 0
       ? audioAssessment.weak_words
-      : inferLessonWeakWords(cleanMsg, baseScore);
+      : [];
 
-  const comment = hasChinese
-    ? weakWords.length > 0
+  const comment =
+    weakWords.length > 0
       ? `Câu "${cleanMsg}" đúng ngữ cảnh; cần chú ý thêm phát âm từ "${weakWords[0].word}" (${weakWords[0].pinyin}).`
-      : `Câu "${cleanMsg}" phát âm rõ ràng, đúng ngữ cảnh phản hồi.`
-    : `Hãy thử nói câu tiếng Trung "${currentExpectedStep.expectedUserHanzi}" (${currentExpectedStep.expectedUserPinyin}) nhé!`;
+      : `Câu "${cleanMsg}" rõ ràng, đúng ngữ cảnh phản hồi.`;
 
   return {
     ai_response_hanzi: nextStep.aiHanzi,
@@ -72,7 +91,7 @@ function buildScriptedResponse(
       tone_score: toneScore,
       fluency_score: fluencyScore,
       comment,
-      grammar_correct: hasChinese,
+      grammar_correct: true,
       coach_tip: nextStep.coachTip,
       weak_words: weakWords,
     },
@@ -86,11 +105,29 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     lessonNo = typeof body.lessonNo === "number" ? body.lessonNo : 2;
-    const userMessage: string = typeof body.message === "string" ? body.message : "";
+    const userMessage: string = typeof body.message === "string" ? body.message.trim() : "";
     const history: ConversationMessage[] = Array.isArray(body.history) ? body.history : [];
     const turnNumber: number = typeof body.turnNumber === "number" ? body.turnNumber : 1;
     const existingMetWords: string[] = Array.isArray(body.metWords) ? body.metWords : [];
     const audioAssessment: SttAudioAssessment | undefined = body.audioAssessment;
+
+    if (!userMessage) {
+      return NextResponse.json(
+        { error: "Vui lòng nói hoặc nhập câu tiếng Trung." },
+        { status: 400 }
+      );
+    }
+
+    if (!/[\u4e00-\u9fff]/.test(userMessage)) {
+      const rejected = buildScriptedResponse(
+        lessonNo,
+        userMessage,
+        turnNumber,
+        existingMetWords,
+        audioAssessment
+      );
+      return NextResponse.json({ ...rejected, mode: "input-rejected" });
+    }
 
     const cfg = getTigerConfigForLesson(lessonNo);
     const { script, targetVocabulary } = cfg;
@@ -197,7 +234,19 @@ TRẢ VỀ JSON:
         (p: { text?: string }) => typeof p.text === "string"
       )?.text || "";
 
-    const parsed = JSON.parse(rawContent) as ChatApiResponse;
+    let parsed: ChatApiResponse | null = null;
+    try {
+      parsed = JSON.parse(rawContent) as ChatApiResponse;
+    } catch {
+      const scripted = buildScriptedResponse(
+        lessonNo,
+        userMessage,
+        turnNumber,
+        existingMetWords,
+        audioAssessment
+      );
+      return NextResponse.json({ ...scripted, mode: "script-fallback" });
+    }
     const detectedFromInput = detectLessonTargetWords(lessonNo, userMessage);
     const sanitizedTargetWords = Array.from(
       new Set([
@@ -226,7 +275,7 @@ TRẢ VỀ JSON:
         : Array.isArray(parsed.feedback?.weak_words) &&
           parsed.feedback.weak_words.length > 0
         ? parsed.feedback.weak_words.filter((w) => w.word && w.issue).slice(0, 2)
-        : inferLessonWeakWords(userMessage, finalScore);
+        : [];
 
     return NextResponse.json({
       ai_response_hanzi: nextStep.aiHanzi,
@@ -248,8 +297,10 @@ TRẢ VỀ JSON:
       is_finished: Boolean(nextStep.isFinished) || turnNumber >= TOTAL_SCRIPT_TURNS,
       mode: "gemini-3.5-flash",
     });
-  } catch {
-    const fallback = buildScriptedResponse(lessonNo, "你好！", 1, []);
-    return NextResponse.json({ ...fallback, mode: "script-recovery" });
+  } catch (err) {
+    return NextResponse.json(
+      { error: "Không thể xử lý hội thoại lúc này.", detail: String(err) },
+      { status: 500 }
+    );
   }
 }

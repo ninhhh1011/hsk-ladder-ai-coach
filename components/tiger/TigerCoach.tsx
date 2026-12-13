@@ -514,7 +514,16 @@ export default function TigerCoach({
               })),
             }),
           });
-          data = (await res.json()) as ChatApiResponse;
+          const chatData = (await res.json()) as ChatApiResponse & { rejected?: boolean };
+          if (chatData.rejected) {
+            setIsProcessingTurn(false);
+            showToast(
+              chatData.feedback?.comment ||
+                "Vui lòng nói hoặc nhập câu tiếng Trung để tiếp tục nhé!"
+            );
+            return;
+          }
+          data = chatData;
         }
 
         const resolvedPinyin =
@@ -536,13 +545,9 @@ export default function TigerCoach({
           ? data.feedback.weak_words
           : [];
 
-        const contextWords =
-          aiMessage.hanzi.includes("老师") && cleanText.includes("学生") ? ["老师"] : [];
-
         const mergedWords = Array.from(
           new Set([
             ...metWords,
-            ...contextWords,
             ...detectLessonTargetWords(lessonNo, cleanText),
             ...(data.target_words_met || []),
           ])
