@@ -4,7 +4,6 @@ import {
   buildHintPinyinMap,
   detectLessonTargetWords,
   getTigerConfigForLesson,
-  inferLessonWeakWords,
 } from "@/lib/tigerScripts";
 
 interface GeminiSttAssessment {
@@ -63,30 +62,29 @@ export async function POST(req: NextRequest) {
                     },
                   },
                   {
-                    text: `Nghe kỹ file ghi âm học viên Việt Nam luyện nói tiếng Trung HSK 1 (Bài ${lessonNo}).
-Câu AI vừa hỏi: "${scriptStep.aiHanzi}" (${scriptStep.aiVi}).
-Câu trả lời mẫu kỳ vọng: "${scriptStep.expectedUserHanzi}" (${scriptStep.expectedUserPinyin}).
+                    text: `Bạn là hệ thống nhận diện giọng nói (ASR) và đánh giá phát âm tiếng Trung HSK 1.
+Ngữ cảnh hội thoại: đối phương vừa nói "${scriptStep.aiHanzi}" (${scriptStep.aiVi}).
 
-Nhiệm vụ (chấm trong 1 bước):
-1. Kiểm tra kỹ âm thanh: Nếu chỉ là im lặng, tiếng thở, tiếng ồn nền hoặc không có giọng người nói tiếng Trung rõ ràng, BẮT BUỘC trả về "text": "" (chuỗi rỗng). TUYỆT ĐỐI KHÔNG tự bịa ra hay chép lại câu trả lời mẫu nếu người dùng không nói.
-2. Nếu có giọng nói tiếng Trung, nhận diện chính xác câu chữ Hán giản thể học viên vừa nói.
-3. Chấm điểm phát âm, thanh điệu, độ lưu loát thực tế từ âm thanh.
-4. Viết 1 câu nhận xét ngắn gọn, thân thiện bằng tiếng Việt ("comment") và 1 mẹo phát âm/ngữ pháp ngắn ("coach_tip").
-5. Chỉ ra 1-2 từ học viên phát âm hoặc đọc thanh điệu CHƯA TỐT NHẤT trong "weak_words" (để mảng rỗng chỉ khi >= 97 điểm).
+Nhiệm vụ (nghe thuần từ file âm thanh, KHÔNG tự bịa hay đoán theo câu mẫu):
+1. Kiểm tra kỹ âm thanh: Nếu chỉ là im lặng, tiếng thở, tiếng gõ/ồn nền, hoặc không có giọng người nói tiếng Trung rõ ràng, BẮT BUỘC trả về "text": "" (chuỗi rỗng).
+2. Nếu có giọng người nói tiếng Trung, chép lại CHÍNH XÁC nguyên văn chữ Hán giản thể mà người học thực sự đã nói (kể cả khi nói sai ngữ pháp hoặc nói khác ý).
+3. Chấm điểm phát âm, thanh điệu, độ lưu loát dựa trên giọng nói thực tế nghe được.
+4. Viết 1 câu nhận xét ngắn gọn bằng tiếng Việt ("comment") và 1 mẹo phát âm/ngữ pháp ngắn ("coach_tip").
+5. Chỉ liệt kê từ vào "weak_words" nếu bạn thực sự nghe thấy từ đó phát âm/thanh điệu chưa chuẩn; nếu phát âm ổn hãy để mảng rỗng [].
 
 Trả về JSON:
 {
-  "text": "chữ Hán giản thể (rỗng nếu im lặng)",
-  "pinyin": "Pinyin chuẩn có dấu thanh",
-  "pronunciation_score": 90,
-  "tone_score": 88,
-  "fluency_score": 91,
+  "text": "chữ Hán giản thể thực tế nghe được (rỗng nếu im lặng/không có tiếng Trung)",
+  "pinyin": "Pinyin chuẩn của câu nghe được",
+  "pronunciation_score": 88,
+  "tone_score": 86,
+  "fluency_score": 89,
   "grammar_correct": true,
   "comment": "nhận xét ngắn gọn bằng tiếng Việt",
   "coach_tip": "mẹo ngắn gọn bằng tiếng Việt",
   "weak_words": [
     {
-      "word": "từ chữ Hán phát âm chưa tốt",
+      "word": "từ chữ Hán nghe được phát âm chưa tốt",
       "pinyin": "pinyin chuẩn",
       "issue": "mô tả ngắn gọn lỗi phát âm/thanh điệu nghe được"
     }
@@ -124,18 +122,17 @@ Trả về JSON:
             });
           }
           if (text) {
-            const score = parsed.pronunciation_score ?? 91;
-            const weakWords =
-              Array.isArray(parsed.weak_words) && parsed.weak_words.length > 0
-                ? parsed.weak_words.filter((w) => w.word && w.issue).slice(0, 3)
-                : inferLessonWeakWords(text, score);
+            const score = parsed.pronunciation_score ?? 88;
+            const weakWords = Array.isArray(parsed.weak_words)
+              ? parsed.weak_words.filter((w) => w.word && w.issue).slice(0, 3)
+              : [];
 
             return NextResponse.json({
               text,
               pinyin: parsed.pinyin?.trim() || pinyinMap[text] || "",
               pronunciation_score: score,
-              tone_score: parsed.tone_score ?? Math.max(82, score - 2),
-              fluency_score: parsed.fluency_score ?? Math.max(84, score - 1),
+              tone_score: parsed.tone_score ?? Math.max(75, score - 2),
+              fluency_score: parsed.fluency_score ?? Math.max(75, score - 1),
               grammar_correct: parsed.grammar_correct ?? true,
               comment:
                 parsed.comment?.trim() ||
@@ -145,54 +142,39 @@ Trả về JSON:
               coach_tip: parsed.coach_tip?.trim() || scriptStep.coachTip,
               weak_words: weakWords,
               target_words_met: detectLessonTargetWords(lessonNo, text),
-              mode: "gemini-single-pass",
+              mode: "gemini-pure-asr",
             });
           }
         }
       }
     }
 
-    const fallbackText = browserTranscript || (audioFile && audioFile.size > 200 ? "" : suggestedHint || scriptStep.expectedUserHanzi);
-    if (!fallbackText) {
+    if (!browserTranscript) {
       return NextResponse.json({
         silent: true,
         text: "",
         error: "Không nhận diện được giọng nói. Vui lòng nói to rõ hơn hoặc dùng nút Gõ chữ.",
       });
     }
-    const fallbackWeak = inferLessonWeakWords(fallbackText, 91);
 
     return NextResponse.json({
-      text: fallbackText,
-      pinyin: pinyinMap[fallbackText] || scriptStep.expectedUserPinyin,
-      pronunciation_score: 91,
-      tone_score: 89,
-      fluency_score: 90,
+      text: browserTranscript,
+      pinyin: pinyinMap[browserTranscript] || "",
+      pronunciation_score: 88,
+      tone_score: 86,
+      fluency_score: 88,
       grammar_correct: true,
-      comment:
-        fallbackWeak.length > 0
-          ? `Câu "${fallbackText}" đúng ngữ cảnh; chú ý thêm phát âm từ "${fallbackWeak[0].word}".`
-          : `Câu "${fallbackText}" phát âm rõ ràng, đúng ngữ cảnh.`,
+      comment: `Đã nhận diện câu "${browserTranscript}".`,
       coach_tip: scriptStep.coachTip,
-      weak_words: fallbackWeak,
-      target_words_met: detectLessonTargetWords(lessonNo, fallbackText),
-      mode: browserTranscript ? "browser-stt" : "script-fallback",
+      weak_words: [],
+      target_words_met: detectLessonTargetWords(lessonNo, browserTranscript),
+      mode: "browser-stt",
     });
   } catch {
-    const cfg = getTigerConfigForLesson(lessonNo);
-    const step = cfg.script[Math.min(cfg.script.length - 1, Math.max(0, turnIndex))];
     return NextResponse.json({
-      text: step.expectedUserHanzi,
-      pinyin: step.expectedUserPinyin,
-      pronunciation_score: 92,
-      tone_score: 90,
-      fluency_score: 91,
-      grammar_correct: true,
-      comment: `Câu "${step.expectedUserHanzi}" phát âm rõ ràng.`,
-      coach_tip: step.coachTip,
-      weak_words: inferLessonWeakWords(step.expectedUserHanzi, 92),
-      target_words_met: detectLessonTargetWords(lessonNo, step.expectedUserHanzi),
-      mode: "script-recovery",
+      silent: true,
+      text: "",
+      error: "Không thể xử lý âm thanh lúc này. Vui lòng thử lại hoặc dùng nút Gõ chữ.",
     });
   }
 }
