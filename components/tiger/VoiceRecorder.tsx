@@ -76,19 +76,19 @@ export default function VoiceRecorder({
   };
 
   return (
-    <div className="mt-5 rounded-2xl border border-[#F0E2D6] bg-gradient-to-b from-[#FFFDFB] to-[#FFF6EE] px-4 py-4 shadow-sm">
+    <div className="mt-4 rounded-2xl border border-[#F0E2D6] bg-gradient-to-b from-[#FFFDFB] to-[#FFF6EE] px-4 py-3 shadow-sm">
       {/* Live browser transcript preview while holding mic */}
       {isRecording && liveTranscript && (
-        <div className="mb-3 flex items-center justify-center">
+        <div className="mb-2.5 flex items-center justify-center">
           <span className="rounded-full bg-[#FFF2EB] px-3.5 py-1 text-xs font-medium text-[#E86B4D] ring-1 ring-[#E86B4D]/25">
             Đang nhận diện: &ldquo;{liveTranscript}&rdquo;
           </span>
         </div>
       )}
 
-      <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Left: Timer 0:00 / 0:15 */}
-        <div className="flex items-center gap-3 sm:min-w-[140px]">
+        <div className="flex items-center">
           <div
             className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
               isRecording
@@ -98,7 +98,7 @@ export default function VoiceRecorder({
           >
             <span
               className={`h-2 w-2 rounded-full ${
-                isRecording ? "animate-ping bg-[#F15A24]" : "bg-slate-400"
+                isRecording ? "animate-ping bg-[#F15A24]" : isProcessing ? "animate-pulse bg-amber-500" : "bg-slate-400"
               }`}
             />
             <span>
@@ -107,28 +107,27 @@ export default function VoiceRecorder({
           </div>
         </div>
 
-        {/* Center: Left Waveform + Coral Hold-to-Speak Microphone Button + Right Waveform */}
-        <div className="flex items-center justify-center gap-3 sm:gap-4">
+        {/* Center: Left Waveform + Compact Coral Mic Button + Right Waveform */}
+        <div className="flex items-center justify-center gap-2.5 sm:gap-3.5">
           <Waveform
             variant="recorder"
-            bars={8}
+            bars={6}
             active={isRecording}
             levels={levels}
-            className="hidden xs:inline-flex sm:inline-flex"
+            className="hidden sm:inline-flex"
           />
 
           <div className="relative">
-            {/* Pulsing coral aura ring when recording */}
             {isRecording && (
-              <span className="pointer-events-none absolute -inset-2 rounded-full bg-[#F15A24]/25 animate-ping" />
+              <span className="pointer-events-none absolute -inset-1.5 rounded-full bg-[#F15A24]/25 animate-ping" />
             )}
-            <div className="rounded-full bg-[#FDE4DA] p-1.5 shadow-inner">
+            <div className="rounded-full bg-[#FDE4DA] p-1 shadow-inner">
               <button
                 type="button"
                 disabled={isProcessing}
                 onPointerDown={handlePointerDown}
                 onPointerUp={handlePointerUp}
-                className={`relative flex min-w-[215px] items-center justify-center gap-3 rounded-full px-6 py-3.5 text-white shadow-coral transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-[#E86B4D]/30 ${
+                className={`relative flex items-center justify-center gap-2.5 rounded-full px-5 py-2.5 text-white shadow-coral transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-[#E86B4D]/30 ${
                   isProcessing
                     ? "cursor-wait bg-slate-400 shadow-none"
                     : isRecording
@@ -136,85 +135,51 @@ export default function VoiceRecorder({
                     : "bg-gradient-to-r from-[#E86B4D] to-[#F15A24] hover:brightness-105 active:scale-[0.98]"
                 }`}
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
                   {isProcessing ? (
-                    <Loader2 className="h-5 w-5 animate-spin text-white" />
+                    <Loader2 className="h-4 w-4 animate-spin text-white" />
                   ) : isRecording ? (
-                    <Square className="h-4 w-4 fill-white text-white" />
+                    <Square className="h-3.5 w-3.5 fill-white text-white" />
                   ) : (
-                    <Mic className="h-5 w-5 text-white" />
+                    <Mic className="h-4 w-4 text-white" />
                   )}
                 </span>
 
-                <div className="text-left leading-tight">
-                  <div className="text-sm font-bold tracking-wide">
-                    {isProcessing
-                      ? "Đang phân tích..."
-                      : isRecording
-                      ? "Thả hoặc Nhấn để gửi"
-                      : "Nhấn giữ để nói"}
-                  </div>
-                  <div className="text-[11px] font-medium text-white/85">
-                    {isProcessing
-                      ? "AI Coach đang chấm điểm"
-                      : isRecording
-                      ? "Đang thu âm giọng nói..."
-                      : "Hold to Speak / Click to Record"}
-                  </div>
-                </div>
+                <span className="whitespace-nowrap text-sm font-bold tracking-wide">
+                  {isProcessing
+                    ? "Đang phân tích..."
+                    : isRecording
+                    ? "Thả hoặc nhấn để gửi"
+                    : "Nhấn giữ để nói"}
+                </span>
               </button>
             </div>
           </div>
 
           <Waveform
             variant="recorder"
-            bars={8}
+            bars={6}
             active={isRecording}
             levels={levels}
-            className="hidden xs:inline-flex sm:inline-flex"
+            className="hidden sm:inline-flex"
           />
         </div>
 
-        {/* Right: Status indicators ("Đang lắng nghe..." / "Nói theo gợi ý") */}
-        <div className="flex flex-row items-center gap-3 sm:min-w-[155px] sm:flex-col sm:items-end sm:gap-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold">
-            <span
-              className={`inline-block h-2 w-2 rounded-full ${
-                isRecording
-                  ? "animate-pulse bg-[#10B981]"
-                  : isProcessing
-                  ? "animate-pulse bg-amber-500"
-                  : "bg-[#E86B4D]"
-              }`}
-            />
-            <span className={isRecording ? "text-[#059669]" : "text-slate-600"}>
-              {isRecording
-                ? "Đang lắng nghe..."
-                : isProcessing
-                ? "Đang chấm phát âm..."
-                : "Sẵn sàng thu âm"}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onScrollToHints}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#E86B4D] hover:text-[#F15A24] hover:underline"
-            >
-              <span>💬 Nói theo gợi ý</span>
-            </button>
-            <span className="text-slate-300">•</span>
-            <button
-              type="button"
-              onClick={() => setShowTextInput((v) => !v)}
-              title="Nhập chữ tiếng Trung nếu không tiện bật micro"
-              className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-[#1E293B]"
-            >
-              <MessageSquareText className="h-3.5 w-3.5" />
-              <span>Gõ chữ</span>
-            </button>
-          </div>
+        {/* Right: Compact keyboard fallback toggle */}
+        <div className="flex items-center justify-end">
+          <button
+            type="button"
+            onClick={() => setShowTextInput((v) => !v)}
+            title="Nhập chữ tiếng Trung nếu không tiện bật micro"
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+              showTextInput
+                ? "border-[#E86B4D] bg-[#FFF2EB] text-[#E86B4D]"
+                : "border-[#E8DDD2] bg-white text-slate-600 hover:border-[#E86B4D]/50 hover:text-[#1E293B]"
+            }`}
+          >
+            <MessageSquareText className="h-3.5 w-3.5" />
+            <span>Gõ chữ</span>
+          </button>
         </div>
       </div>
 
