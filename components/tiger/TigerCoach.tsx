@@ -1242,7 +1242,7 @@ export default function TigerCoach({
             >
               <div>
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#1E293B]">
-                  BÁO CÁO PHÁT ÂM (AI COACH)
+                  BÁO CÁO PHÁT ÂM
                 </h2>
                 {!showReport && (
                   <p className="mt-0.5 text-xs text-slate-500">
@@ -1363,7 +1363,7 @@ export default function TigerCoach({
             <div className="mt-4 rounded-xl border border-[#F3E2D4] bg-[#FFF2EB] p-3.5">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#C85233]">
                 <Lightbulb className="h-3.5 w-3.5 text-[#F15A24]" />
-                <span>Gợi ý AI Coach:</span>
+                <span>Gợi ý Tiểu Hổ:</span>
               </div>
               <p className="mt-1 text-xs leading-relaxed text-[#5C4332]">
                 {studentTurn.coachTip}
