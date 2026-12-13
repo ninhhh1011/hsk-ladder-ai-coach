@@ -152,13 +152,15 @@ export function LessonExperience({ lesson, initialView }: LessonExperienceProps)
                     PHẦN {String(idx + 1).padStart(2, "0")} · {mod.count}
                   </small>
                   <strong>{mod.title}</strong>
-                  <span>
-                    {isPending
-                      ? "Đã nộp · Chờ chấm"
-                      : tigerRes
-                      ? `Đã luyện · ${tigerRes.score}% phát âm`
-                      : mod.description}
-                  </span>
+                  {(isPending || tigerRes || mod.description) && (
+                    <span>
+                      {isPending
+                        ? "Đã nộp · Chờ chấm"
+                        : tigerRes
+                        ? `Đã luyện · ${tigerRes.score}% phát âm`
+                        : mod.description}
+                    </span>
+                  )}
                 </span>
                 <span
                   className={`module-state ${
@@ -206,7 +208,7 @@ export function LessonExperience({ lesson, initialView }: LessonExperienceProps)
             {String(modules.indexOf(activeMeta) + 1).padStart(2, "0")}
           </span>
           <h1>{activeMeta.title}</h1>
-          <p>{activeMeta.description}</p>
+          {activeMeta.description && <p>{activeMeta.description}</p>}
         </div>
       )}
 

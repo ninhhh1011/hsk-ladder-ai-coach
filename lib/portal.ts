@@ -31,7 +31,7 @@ export const bookStart = (kind: BookKind, lessonNo: number) => (kind === "textbo
 export type ModuleId = "video" | "reading" | "vocabulary" | "grammar" | "exercise" | "listening" | "dialogue" | "tiger";
 export function lessonModules(l: Lesson): { id: ModuleId; title: string; description: string; count: string }[] {
   const m: { id: ModuleId; title: string; description: string; count: string }[] = [];
-  if (l.videos.length) m.push({ id: "video", title: "Video bài giảng", description: "Xem lại bài giảng trên lớp", count: `${l.videos.length} video` });
+  if (l.videos.length) m.push({ id: "video", title: "Video bài giảng", description: "", count: `${l.videos.length} video` });
   const mc = l.quiz.length;
   m.push(
     { id: "reading", title: "Bài khóa", description: "Đọc và hiểu hội thoại", count: `${l.texts.length} bài khóa` },

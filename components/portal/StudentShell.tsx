@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { BookOpen, ChevronRight, Home, ListChecks, Target } from "lucide-react";
 import { useStudent } from "@/lib/studentStore";
+import { SiteStatsPill } from "@/components/portal/SiteStatsPill";
 
 export type StudentNavTab = "home" | "learn" | "assignments" | "progress" | "account";
 
@@ -107,6 +108,7 @@ export function StudentShell({ active, title, children }: StudentShellProps) {
           </span>
 
           <div className="topbar-right">
+            <SiteStatsPill />
             <Link
               href="/student/account"
               className="top-avatar"
