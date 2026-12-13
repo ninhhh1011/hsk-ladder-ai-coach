@@ -363,7 +363,7 @@ export default function TigerCompanion({
         }
       }}
       title="Nhấn vào Tiểu Hổ để nghe lại câu thoại"
-      className={`group relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border bg-[#FBF2E4] px-4 pb-4 pt-11 shadow-inner transition-all duration-300 cursor-pointer select-none min-h-[305px] sm:min-h-[330px] ${
+      className={`group relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border bg-[#FBF2E4] shadow-inner transition-all duration-300 cursor-pointer select-none h-[310px] sm:h-[340px] ${
         isSpeaking
           ? "border-[#E86B4D]/70 ring-4 ring-[#E86B4D]/15"
           : isListening
@@ -423,8 +423,8 @@ export default function TigerCompanion({
         )}
       </div>
 
-      {/* Continuously looping 3D Tiểu Hổ Video */}
-      <div className="relative z-10 h-56 w-56 sm:h-60 sm:w-60 overflow-hidden rounded-2xl bg-[#FBF2E4] shadow-sm">
+      {/* Continuously looping 3D Tiểu Hổ Video (edge-to-edge, no sidebars) */}
+      <div className="relative z-10 h-full w-full overflow-hidden">
         {!videoError ? (
           <video
             src="/videos/tiger-speaking.mp4"
@@ -433,13 +433,13 @@ export default function TigerCompanion({
             muted
             playsInline
             onError={() => setVideoError(true)}
-            className="h-full w-full object-contain object-center"
+            className="h-full w-full object-cover object-[center_42%]"
           />
         ) : (
           <img
             src="/tiger-3d.jpg"
             alt="Linh vật Tiểu Hổ AI Coach"
-            className="h-full w-full object-contain mix-blend-multiply"
+            className="h-full w-full object-cover object-[center_35%] mix-blend-multiply"
           />
         )}
       </div>
