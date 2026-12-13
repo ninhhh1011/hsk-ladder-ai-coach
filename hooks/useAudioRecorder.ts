@@ -8,6 +8,7 @@ export interface CompletedRecording {
   durationSec: number;
   browserTranscript: string;
   usedSimulatedMic: boolean;
+  hasVoiceActivity: boolean;
 }
 
 interface UseAudioRecorderOptions {
@@ -47,6 +48,7 @@ export function useAudioRecorder({
   const startTimeRef = useRef<number>(0);
   const chunksRef = useRef<BlobPart[]>([]);
   const transcriptRef = useRef<string>("");
+  const peakLevelRef = useRef<number>(0);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const isRecordingRef = useRef(false);
   const onCompleteRef = useRef(onRecordingComplete);
@@ -107,6 +109,7 @@ export function useAudioRecorder({
       durationSec: elapsed,
       browserTranscript: transcriptRef.current,
       usedSimulatedMic: true,
+      hasVoiceActivity: false,
     });
   }, [cleanupStreams]);
 
@@ -150,6 +153,7 @@ export function useAudioRecorder({
     setDurationSec(0);
     setLiveTranscript("");
     transcriptRef.current = "";
+    peakLevelRef.current = 0;
     chunksRef.current = [];
     startTimeRef.current = Date.now();
 
@@ -201,6 +205,14 @@ export function useAudioRecorder({
       const updateWaveform = () => {
         if (!isRecordingRef.current || !analyserRef.current) return;
         analyserRef.current.getByteFrequencyData(dataArray);
+        let maxBin = 0;
+        for (let i = 0; i < dataArray.length; i++) {
+          if (dataArray[i] > maxBin) maxBin = dataArray[i];
+        }
+        const normalizedPeak = maxBin / 255;
+        if (normalizedPeak > peakLevelRef.current) {
+          peakLevelRef.current = normalizedPeak;
+        }
         const sampled = Array.from({ length: 14 }, (_, idx) => {
           const bin = dataArray[(idx + 1) % dataArray.length] || 0;
           return Math.max(0.16, Math.min(1, (bin / 255) * 1.35));
@@ -245,6 +257,8 @@ export function useAudioRecorder({
           durationSec: elapsed,
           browserTranscript: transcriptRef.current,
           usedSimulatedMic: false,
+          hasVoiceActivity:
+            peakLevelRef.current >= 0.08 || transcriptRef.current.trim().length > 0,
         });
       };
 

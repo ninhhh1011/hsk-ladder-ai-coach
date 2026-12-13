@@ -630,6 +630,16 @@ export default function TigerCoach({
 
   const handleRecordingComplete = useCallback(
     async (recording: CompletedRecording) => {
+      // Reject silent or no-speech recordings immediately instead of grading sample hints
+      if (!recording.hasVoiceActivity && !recording.browserTranscript.trim()) {
+        setToastNotice(
+          recording.usedSimulatedMic
+            ? "Không tìm thấy micro. Vui lòng cấp quyền micro hoặc bấm 'Gõ chữ' để trả lời."
+            : "Tiểu Hổ chưa nghe thấy giọng bạn. Hãy giữ micro và nói to rõ hơn nhé!"
+        );
+        return;
+      }
+
       setIsProcessingTurn(true);
       // Prefetch next AI response audio in parallel while STT analyzes student speech
       const nextTurnIdx = Math.min(
@@ -650,11 +660,17 @@ export default function TigerCoach({
           method: "POST",
           body: formData,
         });
-        const sttData = (await sttRes.json()) as SttResponsePayload;
-        const recognizedText =
-          sttData.text?.trim() || selectedHintHz || smartHints[0]?.hz || "你好！";
+        const sttData = (await sttRes.json()) as SttResponsePayload & { silent?: boolean; error?: string };
+        const recognizedText = sttData.text?.trim() || "";
 
         setIsProcessingTurn(false);
+        if (sttData.silent || !recognizedText) {
+          setToastNotice(
+            sttData.error || "Tiểu Hổ chưa nghe rõ giọng bạn. Hãy bấm giữ micro và nói lại nhé!"
+          );
+          return;
+        }
+
         await submitStudentUtterance(recognizedText, sttData.pinyin, {
           pronunciation_score: sttData.pronunciation_score,
           tone_score: sttData.tone_score,
@@ -667,7 +683,7 @@ export default function TigerCoach({
         });
       } catch {
         setIsProcessingTurn(false);
-        await submitStudentUtterance(selectedHintHz || smartHints[0]?.hz || "你好！");
+        setToastNotice("Chưa nhận diện được giọng nói. Vui lòng thử lại hoặc dùng nút 'Gõ chữ'.");
       }
     },
     [

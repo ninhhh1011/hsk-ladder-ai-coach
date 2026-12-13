@@ -68,10 +68,11 @@ Câu AI vừa hỏi: "${scriptStep.aiHanzi}" (${scriptStep.aiVi}).
 Câu trả lời mẫu kỳ vọng: "${scriptStep.expectedUserHanzi}" (${scriptStep.expectedUserPinyin}).
 
 Nhiệm vụ (chấm trong 1 bước):
-1. Nhận diện chính xác câu tiếng Trung giản thể học viên vừa nói.
-2. Chấm điểm phát âm, thanh điệu, độ lưu loát thực tế từ âm thanh.
-3. Viết 1 câu nhận xét ngắn gọn, thân thiện bằng tiếng Việt ("comment") và 1 mẹo phát âm/ngữ pháp ngắn ("coach_tip").
-4. Chỉ ra 1-2 từ học viên phát âm hoặc đọc thanh điệu CHƯA TỐT NHẤT trong "weak_words" (để mảng rỗng chỉ khi >= 97 điểm).
+1. Kiểm tra kỹ âm thanh: Nếu chỉ là im lặng, tiếng thở, tiếng ồn nền hoặc không có giọng người nói tiếng Trung rõ ràng, BẮT BUỘC trả về "text": "" (chuỗi rỗng). TUYỆT ĐỐI KHÔNG tự bịa ra hay chép lại câu trả lời mẫu nếu người dùng không nói.
+2. Nếu có giọng nói tiếng Trung, nhận diện chính xác câu chữ Hán giản thể học viên vừa nói.
+3. Chấm điểm phát âm, thanh điệu, độ lưu loát thực tế từ âm thanh.
+4. Viết 1 câu nhận xét ngắn gọn, thân thiện bằng tiếng Việt ("comment") và 1 mẹo phát âm/ngữ pháp ngắn ("coach_tip").
+5. Chỉ ra 1-2 từ học viên phát âm hoặc đọc thanh điệu CHƯA TỐT NHẤT trong "weak_words" (để mảng rỗng chỉ khi >= 97 điểm).
 
 Trả về JSON:
 {
@@ -112,7 +113,16 @@ Trả về JSON:
           )?.text || "";
         if (rawJson) {
           const parsed = JSON.parse(rawJson) as GeminiSttAssessment;
-          const text = parsed.text?.trim();
+          const text = (parsed.text || "").replace(/[\s。！？，、,.!?]/g, "").trim()
+            ? parsed.text!.trim()
+            : "";
+          if (!text) {
+            return NextResponse.json({
+              silent: true,
+              text: "",
+              error: "Tiểu Hổ chưa nghe thấy giọng nói của bạn.",
+            });
+          }
           if (text) {
             const score = parsed.pronunciation_score ?? 91;
             const weakWords =
@@ -142,8 +152,14 @@ Trả về JSON:
       }
     }
 
-    const fallbackText =
-      browserTranscript || suggestedHint || scriptStep.expectedUserHanzi;
+    const fallbackText = browserTranscript || (audioFile && audioFile.size > 200 ? "" : suggestedHint || scriptStep.expectedUserHanzi);
+    if (!fallbackText) {
+      return NextResponse.json({
+        silent: true,
+        text: "",
+        error: "Không nhận diện được giọng nói. Vui lòng nói to rõ hơn hoặc dùng nút Gõ chữ.",
+      });
+    }
     const fallbackWeak = inferLessonWeakWords(fallbackText, 91);
 
     return NextResponse.json({
