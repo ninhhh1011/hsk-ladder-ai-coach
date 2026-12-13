@@ -1077,11 +1077,12 @@ export default function TigerCoach({
                   </div>
                 </div>
 
-                {/* Student Turn Result & AI Evaluation Card */}
+                {/* Student Turn Result & AI Evaluation Card (only shown after user speaks) */}
+                {studentTurn.hasSpoken && (
                 <div className="rounded-2xl border border-[#EFE2D3] bg-[#FDF7EE] p-4 sm:p-5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-[#1E293B]">
-                      {studentTurn.hasSpoken ? "Bạn đã nói (Audio):" : "Lượt nói của bạn:"}
+                      Bạn đã nói (Audio):
                     </span>
                     <button
                       type="button"
@@ -1089,15 +1090,11 @@ export default function TigerCoach({
                       className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#E86B4D] ring-1 ring-[#EAD8C8] transition hover:bg-[#FFF2EB]"
                     >
                       <Volume2 className="h-3 w-3" />
-                      {studentTurn.hasSpoken ? "Nghe lại" : "Nghe mẫu"}
+                      Nghe lại
                     </button>
                   </div>
 
-                  <p
-                    className={`mt-1.5 font-bold text-[#1E293B] ${
-                      studentTurn.hasSpoken ? "text-base sm:text-lg" : "text-sm text-slate-600"
-                    }`}
-                  >
+                  <p className="mt-1.5 text-base font-bold text-[#1E293B] sm:text-lg">
                     {studentTurn.hanzi}
                   </p>
                   <p className="mt-0.5 text-xs font-medium text-slate-500 sm:text-[13px]">
@@ -1105,19 +1102,17 @@ export default function TigerCoach({
                   </p>
 
                   <div className="mt-3 space-y-1.5 border-t border-[#EFE3D5] pt-2.5 text-xs">
-                    {studentTurn.hasSpoken && (
-                      <div className="flex flex-wrap items-center gap-1.5 font-semibold text-[#059669]">
-                        <span>
-                          ✓ Phát âm: {studentTurn.score}% ({getScoreBadgeLabel(studentTurn.score)})
-                        </span>
-                        <span className="text-slate-400">•</span>
-                        <span>
-                          {studentTurn.grammarCorrect
-                            ? "Ngữ pháp chuẩn xác"
-                            : "Cần lưu ý trật tự từ"}
-                        </span>
-                      </div>
-                    )}
+                    <div className="flex flex-wrap items-center gap-1.5 font-semibold text-[#059669]">
+                      <span>
+                        ✓ Phát âm: {studentTurn.score}% ({getScoreBadgeLabel(studentTurn.score)})
+                      </span>
+                      <span className="text-slate-400">•</span>
+                      <span>
+                        {studentTurn.grammarCorrect
+                          ? "Ngữ pháp chuẩn xác"
+                          : "Cần lưu ý trật tự từ"}
+                      </span>
+                    </div>
 
                     <div className="flex items-start gap-1.5 text-slate-700">
                       <span className="mt-0.5 inline-block h-2 w-2 shrink-0 rounded-full bg-[#E86B4D]" />
@@ -1125,6 +1120,7 @@ export default function TigerCoach({
                     </div>
                   </div>
                 </div>
+                )}
               </div>
             </div>
 
