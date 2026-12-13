@@ -32,7 +32,7 @@ export function lessonModules(l: Lesson): { id: ModuleId; title: string; descrip
     { id: "exercise", title: "Bài tập", description: "Trắc nghiệm và gõ lại bài khóa", count: `${mc} câu + ${l.typing.length} bài gõ` },
     { id: "listening", title: "Nghe & Shadowing", description: "Nghe và đọc lại", count: "Từng câu + cả bài" },
     { id: "dialogue", title: "Luyện đối thoại", description: "Trả lời bằng giọng nói", count: `${l.dialogue.length} lượt` },
-    { id: "tiger", title: "Luyện nói với Tiểu Hổ", description: "Hội thoại 1:1 cùng AI Coach", count: "Hội thoại AI" },
+    { id: "tiger", title: "Luyện nói với Tiểu Hổ", description: "", count: "Hội thoại AI" },
   );
   return m;
 }
