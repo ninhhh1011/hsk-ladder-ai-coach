@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Check, Volume2 } from "lucide-react";
+import React, { useState } from "react";
+import { Check, ChevronDown, Volume2 } from "lucide-react";
 import { TARGET_VOCABULARY, TargetVocabItem } from "@/lib/lessonData";
 
 interface VocabularyChecklistProps {
@@ -15,24 +15,36 @@ export default function VocabularyChecklist({
   vocabulary = TARGET_VOCABULARY,
   onPlayWord,
 }: VocabularyChecklistProps) {
+  const [isOpen, setIsOpen] = useState(false);
   const metCount = vocabulary.filter((v) => metWords.includes(v.hanzi)).length;
 
   return (
-    <section className="rounded-2xl border border-[#EFE2D6] bg-white p-5 shadow-card">
-      <div className="mb-3.5 flex items-center justify-between gap-2">
+    <section className="rounded-2xl border border-[#EFE2D6] bg-white p-4 sm:p-5 shadow-card">
+      <button
+        type="button"
+        onClick={() => setIsOpen((v) => !v)}
+        aria-expanded={isOpen}
+        className={`flex w-full items-center justify-between gap-2 text-left ${isOpen ? "mb-3.5" : ""}`}
+      >
         <div>
           <h2 className="text-xs font-bold uppercase tracking-wider text-[#1E293B]">
             TỪ VỰNG MỤC TIÊU (HSK 1)
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Dùng từ trong lúc nói để hoàn thành ({metCount}/{vocabulary.length})
+            {isOpen ? `Dùng từ trong lúc nói để hoàn thành (${metCount}/${vocabulary.length})` : "Nhấn để xem danh sách từ vựng"}
           </p>
         </div>
-        <span className="rounded-full bg-[#FFF2EB] px-2.5 py-1 text-xs font-bold text-[#E86B4D]">
-          {metCount}/{vocabulary.length}
-        </span>
-      </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="rounded-full bg-[#FFF2EB] px-2.5 py-1 text-xs font-bold text-[#E86B4D]">
+            {metCount}/{vocabulary.length}
+          </span>
+          <ChevronDown
+            className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+          />
+        </div>
+      </button>
 
+      {isOpen && (
       <ul className="space-y-2">
         {vocabulary.map((item) => {
           const isMet = metWords.includes(item.hanzi);
@@ -91,6 +103,7 @@ export default function VocabularyChecklist({
           );
         })}
       </ul>
+      )}
     </section>
   );
 }

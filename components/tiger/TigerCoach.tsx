@@ -7,6 +7,7 @@ import {
   Award,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   HelpCircle,
   Lightbulb,
   Mic,
@@ -196,6 +197,8 @@ export default function TigerCoach({
   const [isProcessingTurn, setIsProcessingTurn] = useState(false);
   const [showSummaryModal, setShowSummaryModal] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
+  const [showHints, setShowHints] = useState(false);
+  const [showReport, setShowReport] = useState(false);
   const [toastNotice, setToastNotice] = useState<string | null>(null);
 
   const previousTurnSnapshotRef = useRef({
@@ -1125,18 +1128,27 @@ export default function TigerCoach({
               </div>
             </div>
 
-            {/* Middle Area: Smart Hints (3 Clickable Cards) */}
-            <div ref={hintsSectionRef} className="mt-6">
-              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-xs font-bold tracking-wide text-[#1E293B] sm:text-[13px]">
-                  Gợi ý trả lời
-                </h2>
-                <span className="text-[11px] font-medium text-slate-400">
-                  Chạm vào thẻ để nghe phát âm mẫu
+            {/* Middle Area: Smart Hints (Collapsible) */}
+            <div ref={hintsSectionRef} className="mt-4">
+              <button
+                type="button"
+                onClick={() => setShowHints((v) => !v)}
+                aria-expanded={showHints}
+                className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#EADCD0] bg-[#FAF6F0]/70 px-3.5 py-2.5 text-left transition hover:border-[#E86B4D]/50 hover:bg-[#FFF9F5]"
+              >
+                <span className="text-xs font-bold tracking-wide text-[#1E293B] sm:text-[13px]">
+                  Gợi ý trả lời ({smartHints.length})
                 </span>
-              </div>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                  <span>{showHints ? "Thu gọn" : "Xem & nghe mẫu"}</span>
+                  <ChevronDown
+                    className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${showHints ? "rotate-180" : ""}`}
+                  />
+                </span>
+              </button>
 
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              {showHints && (
+              <div className="mt-2.5 grid grid-cols-1 gap-3 md:grid-cols-3">
                 {smartHints.map((hint, idx) => {
                   const isSelected = selectedHintHz === hint.hz;
                   return (
@@ -1191,6 +1203,7 @@ export default function TigerCoach({
                   );
                 })}
               </div>
+              )}
             </div>
 
             {/* Bottom Recording Bar */}
@@ -1204,9 +1217,12 @@ export default function TigerCoach({
               onStartRecording={handleStartRecording}
               onStopRecording={stopRecording}
               onSubmitTextFallback={(txt) => void submitStudentUtterance(txt)}
-              onScrollToHints={() =>
-                hintsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
-              }
+              onScrollToHints={() => {
+                setShowHints(true);
+                setTimeout(() => {
+                  hintsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                }, 40);
+              }}
             />
           </div>
         </section>
@@ -1220,17 +1236,37 @@ export default function TigerCoach({
             onPlayWord={(hanzi) => void playChineseTts(hanzi, 0.75, false)}
           />
 
-          {/* Card 2: BÁO CÁO PHÁT ÂM (AI COACH) */}
-          <section className="rounded-2xl border border-[#EFE2D6] bg-white p-5 shadow-card">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[#1E293B]">
-                BÁO CÁO PHÁT ÂM (AI COACH)
-              </h2>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-semibold text-[#059669]">
-                <TrendingUp className="h-3 w-3" />
-                Chuẩn HSK 1
-              </span>
-            </div>
+          {/* Card 2: BÁO CÁO PHÁT ÂM (AI COACH) - Collapsible */}
+          <section className="rounded-2xl border border-[#EFE2D6] bg-white p-4 sm:p-5 shadow-card">
+            <button
+              type="button"
+              onClick={() => setShowReport((v) => !v)}
+              aria-expanded={showReport}
+              className={`flex w-full items-center justify-between gap-2 text-left ${showReport ? "mb-4" : ""}`}
+            >
+              <div>
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#1E293B]">
+                  BÁO CÁO PHÁT ÂM (AI COACH)
+                </h2>
+                {!showReport && (
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Nhấn để xem chi tiết phát âm
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#059669]">
+                  <TrendingUp className="h-3 w-3" />
+                  {studentTurn.hasSpoken ? `${studentTurn.score}%` : "Chuẩn HSK 1"}
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${showReport ? "rotate-180" : ""}`}
+                />
+              </div>
+            </button>
+
+            {showReport && (
+            <>
 
             <div className="space-y-3.5">
               <div>
@@ -1337,6 +1373,8 @@ export default function TigerCoach({
                 {studentTurn.coachTip}
               </p>
             </div>
+            </>
+            )}
           </section>
 
           {/* Action Buttons */}
