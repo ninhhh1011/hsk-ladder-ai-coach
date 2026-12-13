@@ -16,10 +16,28 @@ let sessionTabId = "";
 
 function getSessionTabId(): string {
   if (sessionTabId) return sessionTabId;
+  if (typeof window !== "undefined") {
+    try {
+      const existing = window.sessionStorage.getItem("hsk_online_sid");
+      if (existing) {
+        sessionTabId = existing;
+        return sessionTabId;
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     sessionTabId = crypto.randomUUID();
   } else {
     sessionTabId = `v-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+  }
+  if (typeof window !== "undefined") {
+    try {
+      window.sessionStorage.setItem("hsk_online_sid", sessionTabId);
+    } catch {
+      // Ignore storage access errors
+    }
   }
   return sessionTabId;
 }
@@ -60,11 +78,28 @@ export function SiteStatsPill() {
 
     const timer = window.setInterval(() => {
       void sync("PUT");
-    }, 25_000);
+    }, 15_000);
+
+    const handleLeave = () => {
+      try {
+        if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+          const payload = new Blob(
+            [JSON.stringify({ sessionId: sid, action: "leave" })],
+            { type: "application/json" }
+          );
+          navigator.sendBeacon("/api/stats", payload);
+        }
+      } catch {
+        // Ignore beacon errors
+      }
+    };
+
+    window.addEventListener("pagehide", handleLeave);
 
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      window.removeEventListener("pagehide", handleLeave);
     };
   }, []);
 

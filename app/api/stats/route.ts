@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 const VISITS_KEY = "hsk:visits";
 const ONLINE_KEY = "hsk:online";
-const ONLINE_TTL_MS = 60_000;
+const ONLINE_TTL_MS = 35_000;
 
 // In-memory fallback for local dev or before Upstash Redis is connected
 const memStore: { visits: number; online: Map<string, number> } = {
@@ -53,7 +53,7 @@ function pruneMemory(now: number) {
   });
 }
 
-async function handleStats(mode: "get" | "visit" | "heartbeat", sessionId?: string) {
+async function handleStats(mode: "get" | "visit" | "heartbeat" | "leave", sessionId?: string) {
   const now = Date.now();
   const cutoff = now - ONLINE_TTL_MS;
   const sid = (sessionId || "").trim().slice(0, 80);
@@ -66,7 +66,9 @@ async function handleStats(mode: "get" | "visit" | "heartbeat", sessionId?: stri
     } else {
       cmds.push(["GET", VISITS_KEY]);
     }
-    if (sid && (mode === "visit" || mode === "heartbeat")) {
+    if (sid && mode === "leave") {
+      cmds.push(["ZREM", ONLINE_KEY, sid]);
+    } else if (sid && (mode === "visit" || mode === "heartbeat")) {
       cmds.push(["ZADD", ONLINE_KEY, now, sid]);
     }
     cmds.push(["ZREMRANGEBYSCORE", ONLINE_KEY, "-inf", cutoff]);
@@ -74,7 +76,8 @@ async function handleStats(mode: "get" | "visit" | "heartbeat", sessionId?: stri
 
     const results = await runRedisPipeline(config, cmds);
     const visits = Number(results[0] ?? 0) || 0;
-    const online = Math.max(1, Number(results[results.length - 1] ?? 0) || 0);
+    const rawOnline = Number(results[results.length - 1] ?? 0) || 0;
+    const online = mode === "visit" || mode === "heartbeat" ? Math.max(1, rawOnline) : rawOnline;
     return { visits, online, persistent: true };
   }
 
@@ -82,13 +85,15 @@ async function handleStats(mode: "get" | "visit" | "heartbeat", sessionId?: stri
   if (mode === "visit") {
     memStore.visits += 1;
   }
-  if (sid && (mode === "visit" || mode === "heartbeat")) {
+  if (sid && mode === "leave") {
+    memStore.online.delete(sid);
+  } else if (sid && (mode === "visit" || mode === "heartbeat")) {
     memStore.online.set(sid, now);
   }
   pruneMemory(now);
   return {
     visits: memStore.visits,
-    online: Math.max(sid ? 1 : 0, memStore.online.size),
+    online: mode === "visit" || mode === "heartbeat" ? Math.max(1, memStore.online.size) : memStore.online.size,
     persistent: false,
   };
 }
@@ -107,8 +112,12 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json().catch(() => ({}))) as { sessionId?: string };
-    const stats = await handleStats("visit", body.sessionId);
+    const body = (await req.json().catch(() => ({}))) as {
+      sessionId?: string;
+      action?: string;
+    };
+    const mode = body.action === "leave" ? "leave" : "visit";
+    const stats = await handleStats(mode, body.sessionId);
     return NextResponse.json(stats);
   } catch (err) {
     return NextResponse.json(
